@@ -32,11 +32,11 @@ public class MemberRequest {
 
 
     public Member toEntity() {
-        Member member = new Member();
-        member.setUserId(this.userId);
-        member.setPassword(this.password);
-        member.setName(this.name);
-        member.setAddress(new Address(this.city, this.street));
-        return member;
+        return Member.builder()
+                .userId(this.userId)
+                .password(this.password)
+                .name(this.name)
+                .address(new Address(this.city, this.street)) // Address가 값 객체인 경우
+                .build();
     }
 }

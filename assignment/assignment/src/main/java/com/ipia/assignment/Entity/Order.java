@@ -1,14 +1,16 @@
 package com.ipia.assignment.Entity;
 
+import com.ipia.assignment.Exception.InvalidOrderStatusException;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Getter
-@Setter
 @Entity
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "ORDERS")
 public class Order {
     @Id
@@ -29,4 +31,20 @@ public class Order {
     @OneToOne(mappedBy = "order", fetch = FetchType.LAZY)
     private Payment payment;
 
+
+    public void cancel() {
+        if (this.status == OrderStatus.PAID) {
+            throw new InvalidOrderStatusException("지불이 완료된 주문은 취소할 수 없습니다.");
+        }
+        this.status = OrderStatus.CANCEL;
+    }
+
+    public void paid() {
+        if (this.status == OrderStatus.PAID) {
+            throw new InvalidOrderStatusException("이미 결제가 완료된 주문입니다.");
+        }else if (this.status == OrderStatus.CANCEL) {
+            throw new InvalidOrderStatusException("취소된 주문은 다시 결제할 수 없습니다.");
+        }
+        this.status = OrderStatus.PAID;
+    }
 }

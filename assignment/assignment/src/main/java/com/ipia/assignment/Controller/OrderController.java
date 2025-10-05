@@ -1,5 +1,6 @@
 package com.ipia.assignment.Controller;
 
+import com.ipia.assignment.Exception.ResourceNotFoundException;
 import com.ipia.assignment.Service.OrderService;
 import com.ipia.assignment.DTO.OrderRequest;
 import com.ipia.assignment.DTO.OrderResponse;
@@ -9,7 +10,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.stereotype.Controller; // @RestController로 변경해야 합니다.
 
 import java.net.URI;
 
@@ -22,15 +22,10 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(@RequestBody @Valid OrderRequest order) {
 
-        Long orderId = orderServ.createOrder(order.getMemberId(), order.getContent());
-
-        Order savedOrder = orderServ.selectById(orderId)
-                .orElseThrow(() -> new IllegalStateException("주문 생성 후 조회에 실패했습니다."));
-
-        OrderResponse response = OrderResponse.fromEntity(savedOrder);
+        OrderResponse response = orderServ.createOrder(order.getMemberId(), order.getContent());
 
         return ResponseEntity
-                .created(URI.create("/api/orders/" + orderId))
+                .created(URI.create("/api/orders/" + response.getOrderId()))
                 .body(response);
     }
 
@@ -39,7 +34,7 @@ public class OrderController {
         orderServ.cancelOrder(orderId);
 
         Order canceledOrder = orderServ.selectById(orderId)
-                .orElseThrow(() -> new IllegalStateException("취소된 주문 조회 실패"));
+                .orElseThrow(() -> new ResourceNotFoundException("취소된 주문 조회에 실패했습니다"));
 
         OrderResponse response = OrderResponse.fromEntity(canceledOrder);
         return ResponseEntity.ok(response);
@@ -49,7 +44,7 @@ public class OrderController {
     public ResponseEntity<OrderResponse> getOrder(@PathVariable Long orderId) {
 
         Order order = orderServ.selectById(orderId)
-                .orElseThrow(() -> new IllegalStateException("존재하지 않는 주문 ID입니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 주문 ID입니다."));
 
         OrderResponse response = OrderResponse.fromEntity(order);
 

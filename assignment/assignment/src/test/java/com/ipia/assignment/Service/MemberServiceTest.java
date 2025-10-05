@@ -19,18 +19,18 @@ public class MemberServiceTest {
     @Autowired
     MemberRepository memberRepo;
 
-    private Member createMember(String userId, String name) {
-        Member member = new Member();
-        member.setUserId(userId);
-        member.setName(name);
-        member.setPassword("1234");
-        member.setAddress(new Address("서울", "종로"));
-        return member;
+    private Member createMember(String name) {
+        return Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name(name)
+                .address(new Address("서울", "종로"))
+                .build();
     }
 
     @Test
     void insert_SUCCESS() {
-        Member member = createMember("TestId", "테스트");
+        Member member = createMember("테스트");
         memberServ.insert(member);
         Member savedMember = memberRepo.findByUserId("TestId").orElse(null);
         assertThat(savedMember).isNotNull();
@@ -39,8 +39,8 @@ public class MemberServiceTest {
 
     @Test
     void insert_FAIL_DuplicateUserId() {
-        Member member1 = createMember("TestId", "테스트1");
-        Member member2 = createMember("TestId", "테스트2");
+        Member member1 = createMember("테스트1");
+        Member member2 = createMember("테스트2");
         memberServ.insert(member1);
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> memberServ.insert(member2),

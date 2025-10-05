@@ -6,9 +6,10 @@ import com.ipia.assignment.Entity.Address;
 import com.ipia.assignment.Entity.Member;
 import com.ipia.assignment.Entity.Order;
 import com.ipia.assignment.Entity.OrderStatus;
+import com.ipia.assignment.Exception.ResourceNotFoundException;
 import com.ipia.assignment.Repository.MemberRepository;
 import com.ipia.assignment.Repository.OrderRepository;
-import com.ipia.assignment.Service.MemberService;
+import com.ipia.assignment.Service.MemberServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,7 @@ public class OrderControllerTest {
     @Autowired
     private MemberRepository memberRepo;
     @Autowired
-    private MemberService memberServ;
+    private MemberServiceImpl memberServ;
     @Autowired
     private OrderRepository orderRepo;
 
@@ -43,11 +44,12 @@ public class OrderControllerTest {
 
     @BeforeEach
     void setUp() {
-        Member member = new Member();
-        member.setUserId("TestId");
-        member.setPassword("1234");
-        member.setName("테스트");
-        member.setAddress(new Address("서울", "종로"));
+        Member member = Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name("테스트")
+                .address(new Address("서울", "종로"))
+                .build();
         memberServ.insert(member);
 
         this.memberId = memberServ.selectByUserId("TestId").get().getId();
@@ -93,7 +95,8 @@ public class OrderControllerTest {
                 .andExpect(jsonPath("$.orderId").value(orderCancelId))
                 .andExpect(jsonPath("$.status").value(OrderStatus.CANCEL.name()));
 
-        assertThat(orderRepo.findById(orderCancelId).get().getStatus()).isEqualTo(OrderStatus.CANCEL);
+        assertThat(orderRepo.findById(orderCancelId).orElseThrow(() ->
+                new ResourceNotFoundException("취소 주문 조회에 실패했습니다.")).getStatus()).isEqualTo(OrderStatus.CANCEL);
     }
 
     @Test
@@ -114,13 +117,12 @@ public class OrderControllerTest {
     }
 
     private Long createOrder(Long memberId, String content, OrderStatus status) {
-        Order order = new Order();
-        Member member = memberRepo.findById(memberId).orElseThrow(
-                () -> new IllegalStateException("회원 조회 실패"));
-
-        order.setMember(member);
-        order.setContent(content);
-        order.setStatus(status);
+        Member member = memberRepo.findById(memberId).orElseThrow(() -> new ResourceNotFoundException("회원 조회에 실패했습니다."));
+        Order order = Order.builder()
+                .member(member)
+                .content(content)
+                .status(status)
+                .build();
         orderRepo.save(order);
         return order.getId();
     }

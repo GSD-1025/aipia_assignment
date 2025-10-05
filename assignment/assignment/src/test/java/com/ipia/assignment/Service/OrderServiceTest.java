@@ -1,6 +1,8 @@
 package com.ipia.assignment.Service;
 
+import com.ipia.assignment.DTO.OrderResponse;
 import com.ipia.assignment.Entity.*;
+import com.ipia.assignment.Exception.ResourceNotFoundException;
 import com.ipia.assignment.Repository.MemberRepository;
 import com.ipia.assignment.Repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,11 +28,12 @@ public class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        Member member = new Member();
-        member.setUserId("TestId");
-        member.setName("테스트");
-        member.setPassword("1234");
-        member.setAddress(new Address("서울", "종로"));
+        Member member = Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name("테스트")
+                .address(new Address("서울", "종로"))
+                .build();
         memberRepo.save(member);
         memberId = member.getId();
     }
@@ -39,9 +42,10 @@ public class OrderServiceTest {
     void createOrder_SUCCESS() {
         String content = "상품 A";
 
-        Long orderId = orderServ.createOrder(memberId, content);
+        OrderResponse response = orderServ.createOrder(memberId, content);
+        Long orderId = response.getOrderId();
 
-        Order savedOrder = orderRepo.findById(orderId).orElseThrow();
+        Order savedOrder = orderRepo.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("주문 조회를 실패했습니다."));
 
         assertThat(savedOrder).isNotNull();
         assertThat(savedOrder.getContent()).isEqualTo(content);
@@ -50,20 +54,22 @@ public class OrderServiceTest {
 
     @Test
     void cancelOrder_SUCCESS() {
-        Long orderId = orderServ.createOrder(memberId, "주문 취소 상품");
+        OrderResponse response = orderServ.createOrder(memberId, "주문 취소 상품");
+        Long orderId = response.getOrderId();
 
         orderServ.cancelOrder(orderId);
-        Order cancelledOrder = orderRepo.findById(orderId).orElseThrow();
+        Order cancelledOrder = orderRepo.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("취소 주문 조회를 실패했습니다."));
 
         assertThat(cancelledOrder.getStatus()).isEqualTo(OrderStatus.CANCEL);
     }
 
     @Test
     void cancelOrder_FAIL() {
-        Order order = new Order();
-        order.setMember(memberRepo.findById(memberId).orElseThrow());
-        order.setContent("주문 완료 상품");
-        order.setStatus(OrderStatus.COMPLETE);
+        Order order = Order.builder()
+                .member(memberRepo.findById(memberId).orElseThrow(() -> new ResourceNotFoundException("회원 조회에 실패했습니다.")))
+                .content("주문 완료 상품")
+                .status(OrderStatus.PAID)
+                .build();
         orderRepo.save(order);
         Long orderId = order.getId();
 
@@ -71,7 +77,7 @@ public class OrderServiceTest {
                 () -> orderServ.cancelOrder(orderId),
                 "완료된 주문 취소 시 예외가 발생합니다.");
 
-        assertThat(e.getMessage()).contains("완료된 주문은 취소할 수 없습니다.");
+        assertThat(e.getMessage()).contains("지불이 완료된 주문은 취소할 수 없습니다.");
     }
 
 

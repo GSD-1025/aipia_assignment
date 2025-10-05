@@ -2,13 +2,13 @@ package com.ipia.assignment.Controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ipia.assignment.DTO.PaymentRequest;
+import com.ipia.assignment.DTO.PaymentResponse;
 import com.ipia.assignment.Entity.*;
 import com.ipia.assignment.Repository.MemberRepository;
 import com.ipia.assignment.Repository.OrderRepository;
 import com.ipia.assignment.Repository.PaymentRepository;
-import com.ipia.assignment.Service.MemberService;
-import com.ipia.assignment.Service.PaymentService;
-import org.junit.jupiter.api.BeforeEach;
+import com.ipia.assignment.Service.MemberServiceImpl;
+import com.ipia.assignment.Service.PaymentServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -39,23 +39,24 @@ public class PaymentControllerTest {
     @Autowired
     private PaymentRepository paymentRepo;
     @Autowired
-    private MemberService memberServ;
+    private MemberServiceImpl memberServ;
     @Autowired
-    private PaymentService paymentServ;
+    private PaymentServiceImpl paymentServ;
 
-    private Long setUpOrder(OrderStatus status, String userId) {
-        Member member = new Member();
-        member.setUserId(userId);
-        member.setName("테스트");
-        member.setPassword("1234");
-        member.setAddress(new Address("서울", "종로"));
+    private Long setUpOrder(OrderStatus status) {
+        Member member = Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name("테스트")
+                .address(new Address("서울", "종로"))
+                .build();
         memberServ.insert(member);
 
-        Order order = new Order();
-        Member savedMember = memberRepo.findByUserId(userId).orElseThrow();
-        order.setMember(savedMember);
-        order.setContent("테스트 상품");
-        order.setStatus(status);
+        Order order = Order.builder()
+                .member(member)
+                .content("테스트 상품")
+                .status(status)
+                .build();
         orderRepo.save(order);
 
         return order.getId();
@@ -67,7 +68,7 @@ public class PaymentControllerTest {
 
     @Test
     void processPayment_SUCCESS() throws Exception {
-        Long orderId = setUpOrder(OrderStatus.WAITING, "TestId");
+        Long orderId = setUpOrder(OrderStatus.WAITING);
         int price = 10000;
 
         PaymentRequest request = PaymentRequest.builder()
@@ -93,7 +94,7 @@ public class PaymentControllerTest {
 
     @Test
     void processPayment_FAIL() throws Exception {
-        Long orderId = setUpOrder(OrderStatus.PAID, "TestId");
+        Long orderId = setUpOrder(OrderStatus.PAID);
         int price = 10000;
 
         PaymentRequest request = PaymentRequest.builder()
@@ -115,11 +116,12 @@ public class PaymentControllerTest {
 
     @Test
     void getPayment_SUCCESS() throws Exception {
-        Long orderId = setUpOrder(OrderStatus.WAITING, "TestId");
+        Long orderId = setUpOrder(OrderStatus.WAITING);
         int price = 10000;
         PaymentMethod method = PaymentMethod.CARD;
 
-        Long paymentId = paymentServ.processPayment(orderId, price, method);
+        PaymentResponse response = paymentServ.processPayment(orderId, price, method);
+        Long paymentId = response.getPaymentId();
 
         ResultActions actions = mockMvc.perform(get("/api/payments/{paymentId}", paymentId)
                 .contentType(MediaType.APPLICATION_JSON));

@@ -1,6 +1,8 @@
 package com.ipia.assignment.Service;
 
+import com.ipia.assignment.DTO.PaymentResponse;
 import com.ipia.assignment.Entity.*;
+import com.ipia.assignment.Exception.ResourceNotFoundException;
 import com.ipia.assignment.Repository.MemberRepository;
 import com.ipia.assignment.Repository.OrderRepository;
 import com.ipia.assignment.Repository.PaymentRepository;
@@ -25,19 +27,20 @@ public class PaymentServiceTest {
     MemberRepository memberRepo;
 
     private Long setUpOrder(OrderStatus status) {
-        Member member = new Member();
-        member.setUserId("TestId");
-        member.setName("테스트");
-        member.setPassword("1234");
-        member.setAddress(new Address("서울", "종로"));
+        Member member = Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name("테스트")
+                .address(new Address("서울", "종로"))
+                .build();
         memberRepo.save(member);
 
-        Order order = new Order();
-        order.setMember(member);
-        order.setContent("테스트 상품");
-        order.setStatus(status);
+        Order order = Order.builder()
+                .member(member)
+                .content("테스트 상품")
+                .status(status)
+                .build();
         orderRepo.save(order);
-
         orderRepo.flush();
 
         return order.getId();
@@ -49,13 +52,14 @@ public class PaymentServiceTest {
         int price = 10000;
         PaymentMethod method = PaymentMethod.CARD;
 
-        Long paymentId = paymentServ.processPayment(orderId, price, method);
+        PaymentResponse response = paymentServ.processPayment(orderId, price, method);
+        Long paymentId = response.getPaymentId();
 
-        Payment savedPayment = paymentRepo.findById(paymentId).orElseThrow();
+        Payment savedPayment = paymentRepo.findById(paymentId).orElseThrow(() -> new ResourceNotFoundException("결제 조회에 실패했습니다."));
         assertThat(savedPayment.getPrice()).isEqualTo(price);
         assertThat(savedPayment.getStatus()).isEqualTo(PaymentStatus.COMPLETE);
 
-        Order paidOrder = orderRepo.findById(orderId).orElseThrow();
+        Order paidOrder = orderRepo.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("주문 조회에 실패했습니다."));
         assertThat(paidOrder.getStatus()).isEqualTo(OrderStatus.PAID);
     }
 

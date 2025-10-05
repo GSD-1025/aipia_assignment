@@ -6,7 +6,7 @@ import com.ipia.assignment.DTO.MemberRequest;
 import com.ipia.assignment.Entity.Address;
 import com.ipia.assignment.Entity.Member;
 import com.ipia.assignment.Repository.MemberRepository;
-import com.ipia.assignment.Service.MemberService;
+import com.ipia.assignment.Service.MemberServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +33,7 @@ public class MemberControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
     @Autowired
-    private MemberService memberServ;
+    private MemberServiceImpl memberServ;
     @Autowired
     private MemberRepository memberRepo;
 
@@ -42,12 +42,12 @@ public class MemberControllerTest {
     @BeforeEach
     void setUp() {
         memberRepo.deleteAll();
-
-        Member member = new Member();
-        member.setUserId("TestId");
-        member.setPassword("1234");
-        member.setName("테스트");
-        member.setAddress(new Address("서울", "종로"));
+        Member member = Member.builder()
+                .userId("TestId")
+                .password("1234")
+                .name("테스트")
+                .address(new Address("서울", "종로"))
+                .build();
         Member savedMember = memberRepo.save(member);
         savedMemberId = savedMember.getId();
     }

@@ -1,6 +1,7 @@
 package com.ipia.assignment.Controller;
 
 
+import com.ipia.assignment.Exception.ResourceNotFoundException;
 import com.ipia.assignment.Service.MemberService;
 import com.ipia.assignment.Entity.Member;
 import com.ipia.assignment.DTO.MemberRequest; // 👈 DTO import
@@ -28,7 +29,7 @@ public class MemberController {
         memberServ.insert(member);
 
         Member savedMember = memberServ.selectByUserId(member.getUserId())
-                .orElseThrow(() -> new IllegalStateException("회원 저장 후 조회에 실패했습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("회원 저장 후 조회에 실패했습니다."));
 
         MemberResponse response = MemberResponse.fromEntity(savedMember);
         return ResponseEntity
@@ -51,7 +52,7 @@ public class MemberController {
     @GetMapping("/{memberId}")
     public ResponseEntity<MemberResponse> getMember(@PathVariable Long memberId) {
         Member member = memberServ.selectById(memberId)
-                .orElseThrow(() -> new IllegalStateException("존재하지 않는 회원 ID입니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 회원 ID입니다."));
         MemberResponse response = MemberResponse.fromEntity(member);
 
         return ResponseEntity.ok(response);
